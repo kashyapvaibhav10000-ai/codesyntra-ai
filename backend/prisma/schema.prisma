@@ -1,0 +1,194 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [uuidOssp(map: "uuid-ossp"), vector, pgTrgm(map: "pg_trgm")]
+}
+
+// ─── Users ────────────────────────────────────────────────────────────────────
+model User {
+  id        String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  githubId  String   @unique @map("github_id")
+  username  String
+  email     String?
+  avatarUrl String?  @map("avatar_url")
+  name      String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  uploadedProjects      UploadedProject[]
+  recommendationHistory RecommendationHistory[]
+
+  @@index([githubId])
+  @@map("users")
+}
+
+// ─── Repositories ─────────────────────────────────────────────────────────────
+model Repository {
+  id                 String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  githubId           Int      @unique @map("github_id")
+  fullName           String   @unique @map("full_name")
+  name               String
+  description        String?
+  url                String
+  stars              Int      @default(0)
+  forks              Int      @default(0)
+  language           String?
+  topics             String[]
+  frameworks         String[]
+  dependencies       String[]
+  license            String?
+  contributorCount   Int      @default(0) @map("contributor_count")
+  lastCommitAt       DateTime? @map("last_commit_at")
+  hasDockerfile      Boolean  @default(false) @map("has_dockerfile")
+  hasCiCd            Boolean  @default(false) @map("has_ci_cd")
+  readmeSummary      String?  @map("readme_summary") @db.Text
+  techStack          String   @default("unknown") @map("tech_stack")
+  architecturePattern String  @default("unknown") @map("architecture_pattern")
+  isIndexed          Boolean  @default(false) @map("is_indexed")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  metadata     RepositoryMetadata?
+  embeddings   Embedding[]
+  compatScores CompatibilityScore[]
+
+  @@index([stars(sort: Desc)])
+  @@index([techStack])
+  @@index([language])
+  @@index([isIndexed])
+  @@map("repositories")
+}
+
+// ─── Repository Metadata ──────────────────────────────────────────────────────
+model RepositoryMetadata {
+  id                  String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  repositoryId        String   @unique @map("repository_id") @db.Uuid
+  packageJson         Json?    @map("package_json")
+  requirementsTxt     String?  @map("requirements_txt") @db.Text
+  dockerfileContent   String?  @map("dockerfile_content") @db.Text
+  ciCdConfig          Json?    @map("ci_cd_config")
+  rawDependencies     String[] @map("raw_dependencies")
+  detectedFrameworks  String[] @map("detected_frameworks")
+  scannedAt           DateTime @default(now()) @map("scanned_at")
+
+  repository Repository @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+
+  @@map("repository_metadata")
+}
+
+// ─── Embeddings ───────────────────────────────────────────────────────────────
+model Embedding {
+  id           String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  repositoryId String?  @map("repository_id") @db.Uuid
+  projectId    String?  @map("project_id") @db.Uuid
+  vector       Float[]
+  modelVersion String   @map("model_version")
+  dimensions   Int
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  repository Repository?     @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  project    UploadedProject? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([repositoryId])
+  @@index([projectId])
+  @@map("embeddings")
+}
+
+// ─── Uploaded Projects ────────────────────────────────────────────────────────
+model UploadedProject {
+  id               String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  userId           String   @map("user_id") @db.Uuid
+  originalFilename String   @map("original_filename")
+  filePath         String   @map("file_path")
+  fileHash         String   @map("file_hash")
+  fileSizeBytes    Int      @map("file_size_bytes")
+  status           String   @default("pending")
+  detectedStack    String?  @map("detected_stack")
+  detectedFrameworks String[] @map("detected_frameworks")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  user                  User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  embeddings            Embedding[]
+  recommendationHistory RecommendationHistory[]
+
+  @@index([userId])
+  @@index([fileHash])
+  @@map("uploaded_projects")
+}
+
+// ─── Recommendation History ───────────────────────────────────────────────────
+model RecommendationHistory {
+  id               String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  userId           String   @map("user_id") @db.Uuid
+  uploadedProjectId String? @map("uploaded_project_id") @db.Uuid
+  repositoryUrl    String?  @map("repository_url")
+  promptText       String?  @map("prompt_text") @db.Text
+  status           String   @default("pending")
+  result           Json?
+  processingTimeMs Int?     @map("processing_time_ms")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  uploadedProject UploadedProject? @relation(fields: [uploadedProjectId], references: [id])
+
+  @@index([userId])
+  @@index([status])
+  @@map("recommendation_history")
+}
+
+// ─── Compatibility Scores ─────────────────────────────────────────────────────
+model CompatibilityScore {
+  id           String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  repositoryId String   @map("repository_id") @db.Uuid
+  projectHash  String   @map("project_hash")
+  semantic     Float
+  compatibility Float
+  architecture Float
+  combined     Float
+  computedAt   DateTime @default(now()) @map("computed_at")
+
+  repository Repository @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+
+  @@unique([repositoryId, projectHash])
+  @@index([projectHash, combined(sort: Desc)])
+  @@map("compatibility_scores")
+}
+
+// ─── Architecture Patterns ────────────────────────────────────────────────────
+model ArchitecturePattern {
+  id          String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  pattern     String   @unique
+  description String   @db.Text
+  benefits    String[]
+  tradeoffs   String[]
+  keywords    String[]
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@map("architecture_patterns")
+}
+
+// ─── Worker Jobs ──────────────────────────────────────────────────────────────
+model WorkerJob {
+  id          String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  queueName   String    @map("queue_name")
+  jobId       String    @map("job_id")
+  status      String    @default("waiting")
+  data        Json
+  attempts    Int       @default(0)
+  maxAttempts Int       @default(3) @map("max_attempts")
+  failedReason String?  @map("failed_reason") @db.Text
+  createdAt   DateTime  @default(now()) @map("created_at")
+  processedAt DateTime? @map("processed_at")
+  finishedAt  DateTime? @map("finished_at")
+
+  @@index([queueName, status])
+  @@index([jobId])
+  @@map("worker_jobs")
+}

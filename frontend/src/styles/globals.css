@@ -1,0 +1,56 @@
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans:wght@300;400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --color-primary: #111111;
+    --color-background: #ffffff;
+    --color-surface: #f4f4f4;
+    --color-border: #dddddd;
+    --color-muted: #555555;
+  }
+
+  .dark {
+    --color-primary: #f4f4f4;
+    --color-background: #111111;
+    --color-surface: #1a1a1a;
+    --color-border: #333333;
+    --color-muted: #aaaaaa;
+  }
+
+  html {
+    font-family: 'Noto Sans', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-primary);
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply bg-primary text-background px-4 py-2 rounded-btn font-medium text-sm transition-opacity hover:opacity-80 disabled:opacity-40 disabled:cursor-not-allowed;
+  }
+
+  .card {
+    @apply bg-background border border-border rounded-card p-6;
+  }
+
+  .input-base {
+    @apply w-full border border-border rounded-btn px-3 py-2 text-sm bg-background text-primary placeholder:text-muted focus:outline-none focus:border-primary transition-colors;
+  }
+
+  .badge {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-pill text-xs font-medium border border-border bg-surface text-muted;
+  }
+}

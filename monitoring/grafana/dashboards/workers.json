@@ -1,0 +1,71 @@
+{
+  "title": "CodeSyntra Workers",
+  "uid": "codesyntra-workers",
+  "timezone": "browser",
+  "schemaVersion": 38,
+  "refresh": "30s",
+  "time": { "from": "now-1h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Jobs Processed (rate 5m)",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
+      "targets": [
+        {
+          "expr": "sum(rate(worker_jobs_processed_total[5m])) by (queue)",
+          "legendFormat": "{{ queue }}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Job Failures (rate 5m)",
+      "type": "timeseries",
+      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
+      "targets": [
+        {
+          "expr": "sum(rate(worker_job_failures_total[5m])) by (queue)",
+          "legendFormat": "{{ queue }}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Job Duration P95 (seconds)",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(worker_job_duration_seconds_bucket[5m])) by (le, queue))",
+          "legendFormat": "{{ queue }} p95"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Total Jobs Processed",
+      "type": "stat",
+      "gridPos": { "x": 12, "y": 8, "w": 6, "h": 4 },
+      "targets": [
+        {
+          "expr": "sum(worker_jobs_processed_total)",
+          "legendFormat": "Total"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Total Job Failures",
+      "type": "stat",
+      "gridPos": { "x": 18, "y": 8, "w": 6, "h": 4 },
+      "targets": [
+        {
+          "expr": "sum(worker_job_failures_total)",
+          "legendFormat": "Failures"
+        }
+      ],
+      "options": { "colorMode": "background", "thresholds": { "mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 1}] } }
+    }
+  ]
+}

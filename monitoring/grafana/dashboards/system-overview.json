@@ -1,0 +1,94 @@
+{
+  "title": "CodeSyntra System Overview",
+  "uid": "codesyntra-system",
+  "timezone": "browser",
+  "schemaVersion": 38,
+  "refresh": "30s",
+  "time": { "from": "now-1h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Backend HTTP Request Rate",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
+      "targets": [
+        {
+          "expr": "sum(rate(http_requests_total[5m])) by (method, route)",
+          "legendFormat": "{{ method }} {{ route }}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Backend HTTP Error Rate",
+      "type": "timeseries",
+      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
+      "targets": [
+        {
+          "expr": "sum(rate(http_requests_total{status=~\"5..\"}[5m])) by (route)",
+          "legendFormat": "{{ route }}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "PostgreSQL Active Connections",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 8, "w": 8, "h": 8 },
+      "targets": [
+        {
+          "expr": "pg_stat_database_numbackends{datname=\"codesyntra_db\"}",
+          "legendFormat": "connections"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Redis Memory Used",
+      "type": "timeseries",
+      "gridPos": { "x": 8, "y": 8, "w": 8, "h": 8 },
+      "targets": [
+        {
+          "expr": "redis_memory_used_bytes",
+          "legendFormat": "memory"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Elasticsearch Index Size",
+      "type": "timeseries",
+      "gridPos": { "x": 16, "y": 8, "w": 8, "h": 8 },
+      "targets": [
+        {
+          "expr": "elasticsearch_indices_store_size_bytes_total",
+          "legendFormat": "index size"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Repositories Indexed",
+      "type": "stat",
+      "gridPos": { "x": 0, "y": 16, "w": 6, "h": 4 },
+      "targets": [
+        {
+          "expr": "elasticsearch_indices_docs_total{index=\"repositories\"}",
+          "legendFormat": "docs"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Worker Queue Depth",
+      "type": "bargauge",
+      "gridPos": { "x": 6, "y": 16, "w": 18, "h": 4 },
+      "targets": [
+        {
+          "expr": "sum(worker_jobs_processed_total) by (queue)",
+          "legendFormat": "{{ queue }}"
+        }
+      ]
+    }
+  ]
+}
